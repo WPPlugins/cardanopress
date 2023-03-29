@@ -136,11 +136,10 @@ class WalletAction implements HookInterface
             $userProfile->unsetUserAuth();
         }
 
-        $message = $shouldReload ? __('Bye', 'cardanopress') : __('Hello', 'cardanopress');
+        $message = $shouldReload ? 'Bye' : 'Hello';
 
         wp_send_json_success([
-            /* translators: %s: message %s: username */
-            'message' => sprintf(__('%1$s %2$s', 'cardanopress'), $message, $userProfile->getData('user_login')),
+            'message' => sprintf(__('%s %s', 'cardanopress'), $message, $userProfile->getData('user_login')),
             'reload' => $shouldReload,
         ]);
     }
