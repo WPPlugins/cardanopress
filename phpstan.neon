@@ -1,8 +1,0 @@
-parameters:
-  level: 5
-  excludePaths:
-    - vendor
-  scanFiles:
-    - cardanopress.php
-  dynamicConstantNames:
-    - CARDANOPRESS_FILE
