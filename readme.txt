@@ -3,8 +3,8 @@ Contributors: pbwebdev
 Donate link: https://www.paypal.com/donate/?hosted_button_id=T8MR6AMVWWGK8
 Tags: cardano, blockchain, web3, metamask, nami, eternl, ada
 Requires at least: 4.9
-Tested up to: 6.1.1
-Stable tag: 1.2.1
+Tested up to: 6.2.0
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/licenses.html
@@ -21,6 +21,7 @@ We are supporting various wallets including:
 
 * Nami
 * Eternl
+* Lace
 * Typhon
 * GeroWallet
 * Flint
@@ -132,6 +133,19 @@ This plugin does not collect or process any personal user data unless you expres
 == Changelog ==
 
 You can follow our [GitHub release](https://github.com/CardanoPress/cardanopress/releases) for full details on updates to the plugins.
+
+= 1.3.0 =
+- fixed compatibility issue with some plugins Psr\Log\LoggerInterface
+- Added Lace Wallet support
+
+= 1.2.1 =
+- Hot fix for 1.2.0 deploy
+
+= 1.2.0 =
+- An updated framework with prefixed dependencies
+- Persist notice review dismissal; also increased timeout
+- Customizable sanitization messages and made translatable
+- Added "the_content" function to the default page templates
 
 = 1.1.0 =
 Update for new testnet; preview and preprod
