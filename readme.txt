@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=T8MR6AMVWWGK8
 Tags: cardano, blockchain, web3, metamask, nami, eternl, ada
 Requires at least: 4.9
 Tested up to: 6.2.0
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/licenses.html
@@ -133,6 +133,15 @@ This plugin does not collect or process any personal user data unless you expres
 == Changelog ==
 
 You can follow our [GitHub release](https://github.com/CardanoPress/cardanopress/releases) for full details on updates to the plugins.
+
+= 1.4.0 =
+- Better handling of classic themes that do not support the wp_body_open hook
+- Temporarily render blank the shipped templates on block themes
+- Check the server for wasm mime type support
+- Warn on the incompatible themes and server setup stated
+  - Print readable notice on the admin dashboard
+  - Dump issue message on console and logs
+- Expose a JS method to force refresh the status of all supported wallets
 
 = 1.3.0 =
 - fixed compatibility issue with some plugins Psr\Log\LoggerInterface

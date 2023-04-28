@@ -12,14 +12,12 @@ use CardanoPress\Foundation\AbstractManifest;
 
 class Manifest extends AbstractManifest
 {
-    protected Application $application;
     private bool $legacy_loaded;
 
     public const HANDLE_PREFIX = 'cardanopress-';
 
     public function initialize(): void
     {
-        $this->application = Application::getInstance();
         $this->legacy_loaded = ! (isset($this->data) && $this->data instanceof CustomData);
     }
 
@@ -27,10 +25,8 @@ class Manifest extends AbstractManifest
     {
         parent::setupHooks();
         add_action('wp_enqueue_scripts', [$this, 'autoEnqueues']);
-        add_action('wp_body_open', [$this, 'injectDataProvider']);
-        add_action('wp_footer', [$this, 'injectModalConnect']);
-        add_action('wp_footer', [$this, 'injectNoticesHandler']);
-        add_action('wp_footer', [$this, 'closeDataProviderTag']);
+        add_action('wp_body_open', [$this, 'completeInjections']);
+        add_action('wp_footer', [$this, 'completeInjections']);
     }
 
     public function autoEnqueues(): void
@@ -71,18 +67,40 @@ class Manifest extends AbstractManifest
         echo '<div x-data="cardanoPress" @keydown.escape="showModal = false" data-handle="' . esc_attr($handle) . '">';
     }
 
-    public function injectModalConnect(): void
+    public function completeInjections(): void
     {
-        $this->application->template('modal-connect');
-    }
+        if (! doing_action('wp_body_open')) {
+            $compatibility = Compatibility::getInstance();
 
-    public function injectNoticesHandler(): void
-    {
-        $this->application->template('notices-handler');
+            $compatibility->addIssue('theme');
+            $compatibility->addIssue('classic');
+
+            wp_add_inline_script(
+                self::HANDLE_PREFIX . 'script',
+                sprintf(
+                    'console.error(%s)',
+                    json_encode(array_map([$compatibility, 'message'], $compatibility->getIssues()))
+                )
+            );
+
+            if ('checking' === $compatibility->getStatus()) {
+                $compatibility->saveIssues();
+            }
+
+            return;
+        }
+
+        self::injectDataProvider();
+
+        remove_action('wp_footer', [$this, 'completeInjections']);
+        add_action('wp_footer', [$this, 'closeDataProviderTag']);
     }
 
     public static function closeDataProviderTag(): void
     {
+        Application::getInstance()->template('modal-connect');
+        Application::getInstance()->template('notices-handler');
+
         echo '</div><!-- x-data="cardanoPress" -->';
     }
 }

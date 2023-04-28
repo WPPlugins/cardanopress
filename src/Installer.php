@@ -15,10 +15,14 @@ class Installer extends AbstractInstaller
 {
     use HasSettingsLink;
 
+    protected Compatibility $compatibility;
+
     public const DATA_PREFIX = 'cardanopress_';
 
     protected function initialize(): void
     {
+        $this->compatibility = new Compatibility($this->getLogger());
+
         $this->setSettingsLinkUrl(admin_url('admin.php?page=' . Admin::OPTION_KEY));
     }
 
@@ -29,15 +33,23 @@ class Installer extends AbstractInstaller
         add_action('plugins_loaded', [$this, 'loaded'], -1);
         add_action('admin_notices', [$this, 'noticeApplicationNotReady']);
         add_action('admin_notices', [$this, 'noticePluginReview']);
-        add_action('admin_footer', [$this, 'dismissNoticeReviewScript']);
-        add_action('wp_ajax_cardanopress_dismiss_review', [$this, 'dismissNoticeReviewAction']);
+        add_action('admin_notices', [$this, 'noticePossibleIssues']);
+        add_action('admin_footer', [$this, 'dismissNoticeScript']);
+        add_action('wp_ajax_cardanopress_dismiss_notice', [$this, 'dismissNoticeAction']);
+        add_action('wp_ajax_cardanopress_compatibility_check', [$this, 'compatibilityCheckAction']);
+        add_action('after_switch_theme', [$this, 'doActivate']);
+        add_action(self::DATA_PREFIX . 'activating', [$this, 'doActivate']);
         add_action(self::DATA_PREFIX . 'upgrading', [$this, 'doUpgrade'], 10, 2);
         add_filter('plugin_action_links_' . $this->pluginBaseName, [$this, 'mergeSettingsLink']);
     }
 
     public function loaded(): void
     {
-        do_action('cardanopress_loaded');
+        do_action(static::DATA_PREFIX . 'loaded');
+
+        if ('activated' === $this->compatibility->getStatus()) {
+            $this->compatibility->run();
+        }
     }
 
     public function noticeApplicationNotReady(): void
@@ -70,12 +82,12 @@ class Installer extends AbstractInstaller
 
     public function noticePluginReview(): void
     {
-        if (! $this->shouldNoticeReview()) {
+        if (! $this->shouldNotice('review')) {
             return;
         }
 
         ?>
-        <div class="notice notice-info is-dismissible" id="cardanopress_notice_review">
+        <div class="notice notice-info is-dismissible cardanopress-notice" id="cardanopress_notice_review">
             <p>
                 <?php echo wp_kses(
                     sprintf(
@@ -109,9 +121,90 @@ class Installer extends AbstractInstaller
         <?php
     }
 
-    public function dismissNoticeReviewScript()
+    public function noticePossibleIssues(): void
     {
-        if (wp_cache_get('cardanopress_dismiss_review')) {
+        if (! $this->shouldNotice('issues') || 'issue' !== $this->compatibility->getStatus()) {
+            return;
+        }
+
+        $issues = $this->compatibility->getIssues();
+
+        if (empty($issues)) {
+            return;
+        }
+
+        /* translators: %s: plugin name */
+        $count = count($issues);
+        $message = _n('%s issue detected:', '%s issues detected:', $count, 'cardanopress');
+
+        if (1 === $count && 'block' === $issues[0]) {
+            /* translators: %s: plugin name */
+            $message = __('%s possible issue:', 'cardanopress');
+        }
+
+        ?>
+        <div class="notice notice-error is-dismissible cardanopress-notice" id="cardanopress_notice_issues">
+            <p>
+                <?php echo wp_kses(
+                    sprintf(
+                        $message,
+                        '<strong>' . $this->application->getData('Name') . '</strong>',
+                    ),
+                    'strong'
+                ); ?>
+            </p>
+
+            <ol>
+                <?php foreach ($issues as $issue) : ?>
+                    <li>
+                        <?php echo esc_html($this->compatibility->message($issue)); ?>
+                        <?php if ('block' === $issue) : ?>
+                            <ul style="list-style-type: disc; padding: 0.5rem 0 0 1rem;">
+                                <?php foreach (['default', 'content', 'ignore'] as $block) : ?>
+                                    <li><?php echo esc_html($this->compatibility->message($block)); ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+
+            <?php if (1 < $count || 'block' !== $issues[0]) : ?>
+            <p>
+                <button id="cardanopress_compatibility_check">
+                    <?php echo _n('Re-check issue', 'Re-check issues', $count, 'cardanopress'); ?>
+                </button>
+                <span class="spinner" style="margin-top: -4px; float: none;"></span>
+            </p>
+
+            <script id="cardanopress-compatibility-js" type="text/javascript">
+                jQuery(document).on('click', '#cardanopress_compatibility_check', function(e) {
+                    e.preventDefault()
+
+                    var $this = jQuery(this)
+
+                    jQuery.ajax({
+                        type: 'POST',
+                        url: ajaxurl,
+                        data: {
+                            action: 'cardanopress_compatibility_check'
+                        },
+                        beforeSend: function() {
+                            $this.siblings('.spinner').addClass('is-active')
+                        }
+                    }).done(function() {
+                        location.reload()
+                    })
+                })
+            </script>
+            <?php endif; ?>
+        </div>
+        <?php
+    }
+
+    public function dismissNoticeScript()
+    {
+        if (wp_cache_get('cardanopress_dismiss_notice')) {
             return;
         }
 
@@ -119,12 +212,13 @@ class Installer extends AbstractInstaller
         ?>
 
         <script id="cardanopress-notice-js" type="text/javascript">
-            jQuery(document).on('click', '#cardanopress_notice_review .notice-dismiss', function() {
+            jQuery(document).on('click', '.cardanopress-notice .notice-dismiss', function() {
                 jQuery.ajax({
                     type: 'POST',
                     url: ajaxurl,
                     data: {
-                        action: 'cardanopress_dismiss_review'
+                        action: 'cardanopress_dismiss_notice',
+                        name: jQuery(this).parent().attr('id')
                     }
                 })
             })
@@ -133,28 +227,55 @@ class Installer extends AbstractInstaller
         <?php
         echo ob_get_clean();
 
-        wp_cache_set('cardanopress_dismiss_review', true);
+        wp_cache_set('cardanopress_dismiss_notice', true);
     }
 
-    public function dismissNoticeReviewAction()
+    public function compatibilityCheckAction()
     {
-        $expire = time() + DAY_IN_SECONDS;
-        $secure = is_ssl();
+        $this->doActivate();
+        $this->log('Checking ' . $this->pluginNameAndVersion);
 
-        setcookie('cardanopress_dismiss_review', true, $expire, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, $secure, true);
-        $this->application->userProfile()->dismissNoticeReview();
         wp_die();
     }
 
-    protected function shouldNoticeReview(): bool
+    public function dismissNoticeAction()
+    {
+        $name = sanitize_text_field($_POST['name']);
+        $expire = time() + DAY_IN_SECONDS;
+        $secure = is_ssl();
+
+        setcookie($name, true, $expire, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, $secure, true);
+
+        $this->application->userProfile()->dismissNotice(str_replace('cardanopress_notice_', '', $name));
+
+        wp_die();
+    }
+
+    protected function shouldNotice(string $type): bool
     {
         $screen = get_current_screen();
 
         if (Admin::OPTION_KEY === $screen->parent_base) {
-            return empty($_COOKIE['cardanopress_dismiss_review']);
+            return empty($_COOKIE['cardanopress_notice_' . $type]);
         }
 
-        return !$this->application->userProfile()->isDismissedNoticeReview();
+        return ! $this->application->userProfile()->isDismissedNotice($type);
+    }
+
+    public function doActivate(): void
+    {
+        if ('after_switch_theme' === current_filter() && ! isset($_GET['activated'])) {
+            return;
+        }
+
+        $this->compatibility->setStatus('activated');
+        $this->compatibility->saveIssues(true);
+        $this->application->userProfile()->dismissNotice('issues', true);
+
+        if ('after_switch_theme' === current_filter()) {
+            $this->log('Theming ' . $this->pluginNameAndVersion);
+            $this->compatibility->run();
+        }
     }
 
     public function doUpgrade(string $currentVersion, string $appVersion): void
