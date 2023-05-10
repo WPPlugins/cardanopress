@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=T8MR6AMVWWGK8
 Tags: cardano, blockchain, web3, metamask, nami, eternl, ada
 Requires at least: 4.9
 Tested up to: 6.2.0
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/licenses.html
@@ -133,6 +133,15 @@ This plugin does not collect or process any personal user data unless you expres
 == Changelog ==
 
 You can follow our [GitHub release](https://github.com/CardanoPress/cardanopress/releases) for full details on updates to the plugins.
+
+= 1.5.0 =
+- add a template if shortcode cardanopress_template_if
+- log helpful wallet action errors during AJAX requests customizable and translate-ready cardanopress_error_messages
+- improve getting pool details on settings save with fallback on the first settings page load
+- include the extended pool metadata in saved details
+- helper method to check already delegated account
+- always check the request origin; even if logged in
+
 
 = 1.4.0 =
 - Better handling of classic themes that do not support the wp_body_open hook

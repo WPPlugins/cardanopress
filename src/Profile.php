@@ -48,6 +48,18 @@ class Profile extends AbstractProfile
         return $this->updateMeta($this->prefix . 'favorite_handle', $handle);
     }
 
+    public function getAccountInfo(): array
+    {
+        $saved = $this->getMeta($this->prefix . 'account_info', true);
+
+        return (array)$saved ?? [];
+    }
+
+    public function saveAccountInfo(array $data): bool
+    {
+        return $this->updateMeta($this->prefix . 'account_info', $data);
+    }
+
     public function dismissNotice(string $type, bool $reset = false): bool
     {
         return $this->updateMeta($this->prefix . 'dismissed_' . $type, ! $reset);

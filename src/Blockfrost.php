@@ -7,13 +7,57 @@
 
 namespace PBWebDev\CardanoPress;
 
+use CardanoPress\Clients\BlockfrostClient;
+use CardanoPress\Dependencies\Psr\Log\LoggerInterface;
 use CardanoPress\Foundation\AbstractBlockfrost;
 
 class Blockfrost extends AbstractBlockfrost
 {
+    protected static array $projectIds = array(
+        'mainnet' => '',
+        'testnet' => '',
+    );
+
     protected function initialize(): void
     {
+        do_action('cardanopress_blockfrost_init', $this);
+
+        if (null !== $this->logger) {
+            return;
+        }
+
         $this->setLogger(Application::getInstance()->logger('blockfrost'));
+    }
+
+    public function useLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+    }
+
+    public static function useProjectIds(string $mainnet, string $testnet): void
+    {
+        self::$projectIds['mainnet'] = $mainnet;
+        self::$projectIds['testnet'] = $testnet;
+    }
+
+    public static function getProjectId(string $network): string
+    {
+        return self::$projectIds[$network] ?? '';
+    }
+
+    public static function isReady(string $network): bool
+    {
+        return '' !== self::getProjectId($network);
+    }
+
+    public function setClient(BlockfrostClient $client): void
+    {
+        $this->client = $client;
+    }
+
+    public function getClient(): BlockfrostClient
+    {
+        return $this->client;
     }
 
     public function blocksLatest(): array
@@ -110,17 +154,5 @@ class Blockfrost extends AbstractBlockfrost
         $response = $this->request('assets/' . $key);
 
         return 200 === $response['status_code'] ? $response['data'] : [];
-    }
-
-    public static function getProjectId(string $network): string
-    {
-        $project_ids = Application::getInstance()->option('blockfrost_project_id');
-
-        return $project_ids[$network] ?? '';
-    }
-
-    public static function isReady(string $network): bool
-    {
-        return '' !== self::getProjectId($network);
     }
 }

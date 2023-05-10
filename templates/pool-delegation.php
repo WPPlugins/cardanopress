@@ -20,11 +20,17 @@
         <?php cardanoPress()->template('part/delegation-connect'); ?>
     </div>
 
-    <div class="py-6">
-        <?php cardanoPress()->template('part/delegation-process'); ?>
-    </div>
+    <?php if (cardanoPress()->isUserDelegated()) : ?>
+        <div class="py-6">
+            <button type='button' disabled='true'>Delegated</button>
+        </div>
+    <?php else : ?>
+        <div class="py-6">
+            <?php cardanoPress()->template('part/delegation-process'); ?>
+        </div>
 
-    <div class="py-6">
-        <?php cardanoPress()->template('part/delegation-result'); ?>
-    </div>
+        <div class="py-6">
+            <?php cardanoPress()->template('part/delegation-result'); ?>
+        </div>
+    <?php endif; ?>
 </div>

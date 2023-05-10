@@ -39,8 +39,11 @@ class Admin extends AbstractAdmin
             $this->memberPagesFields();
             $this->userAccessFields();
             $this->assetAccessFields();
+
+            $keys = $this->getOption('blockfrost_project_id');
+
+            Blockfrost::useProjectIds($keys['mainnet'] ?? '', $keys['testnet'] ?? '');
         });
-        add_filter('pre_update_option_' . self::OPTION_KEY, [$this, 'getPoolDetails'], 10, 2);
     }
 
     private function blockfrostFields(): void
@@ -295,35 +298,6 @@ class Admin extends AbstractAdmin
                 ],
             ],
         ]);
-    }
-
-    public function getPoolDetails($newValue, $oldValue)
-    {
-        if (
-            ! empty($oldValue['delegation_pool_data']) && (
-                $newValue['delegation_pool_id'] === $oldValue['delegation_pool_id'] ||
-                empty(array_filter($newValue['blockfrost_project_id']))
-            )
-        ) {
-            return $newValue;
-        }
-
-        $newValue['delegation_pool_data'] = $oldValue['delegation_pool_data'] ?? [];
-
-        if (empty($newValue['delegation_pool_id'])) {
-            return $newValue;
-        }
-
-        foreach ($newValue['delegation_pool_id'] as $network => $poolId) {
-            if (! Blockfrost::isReady($network)) {
-                continue;
-            }
-
-            $blockfrost = new Blockfrost($network);
-            $newValue['delegation_pool_data'][$network] = $blockfrost->getPoolDetails($poolId);
-        }
-
-        return $newValue;
     }
 
     public function recommendPlugins()
