@@ -1,10 +1,10 @@
 === CardanoPress - Cardano Blockchain Integration for WordPress ===
 Contributors: pbwebdev
 Donate link: https://www.paypal.com/donate/?hosted_button_id=T8MR6AMVWWGK8
-Tags: cardano, blockchain, web3, metamask, nami, eternl, ada
+Tags: cardano, blockchain, web3, metamask, nami, eternl, ada, token gating
 Requires at least: 4.9
-Tested up to: 6.2.0
-Stable tag: 1.5.0
+Tested up to: 6.2.2
+Stable tag: 1.6.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/licenses.html
@@ -21,7 +21,6 @@ We are supporting various wallets including:
 
 * Nami
 * Eternl
-* Lace
 * Typhon
 * GeroWallet
 * Flint
@@ -133,6 +132,12 @@ This plugin does not collect or process any personal user data unless you expres
 == Changelog ==
 
 You can follow our [GitHub release](https://github.com/CardanoPress/cardanopress/releases) for full details on updates to the plugins.
+
+= 1.6.0 =
+- Fix PHP warning introduced in 2fceb32
+- Handle CIP68 asset packed name
+- Prevent infinite loop on misconfigured pages
+- New filter for asset collection cardanopress_collection_asset
 
 = 1.5.0 =
 - add a template if shortcode cardanopress_template_if
