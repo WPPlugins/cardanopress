@@ -2,9 +2,9 @@
 Contributors: pbwebdev
 Donate link: https://www.paypal.com/donate/?hosted_button_id=T8MR6AMVWWGK8
 Tags: cardano, blockchain, web3, metamask, nami, eternl, ada, token gating
-Requires at least: 4.9
-Tested up to: 6.2.2
-Stable tag: 1.6.0
+Requires at least: 5.8
+Tested up to: 6.4
+Stable tag: 1.7.0
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/licenses.html
@@ -132,6 +132,11 @@ This plugin does not collect or process any personal user data unless you expres
 == Changelog ==
 
 You can follow our [GitHub release](https://github.com/CardanoPress/cardanopress/releases) for full details on updates to the plugins.
+
+= 1.7.0 =
+- Adjusted payment component shortcode to support custom address
+- Add shortcode for showing a wallet balance `cardanopress_wallet_balance`
+- Minor code fixes to return types and values (explicitly defined and filtered)
 
 = 1.6.0 =
 - Fix PHP warning introduced in 2fceb32
