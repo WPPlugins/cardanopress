@@ -97,11 +97,14 @@ class CoreAction implements HookInterface
 
     public function doWalletStatusChecks($username, $user): void
     {
+        $userProfile = new Profile($user);
+
+        $this->checkManagedRoles($userProfile);
+
         if (! $this->application->isReady()) {
             return;
         }
 
-        $userProfile = new Profile($user);
         $queryNetwork = $userProfile->connectedNetwork();
         $stakeAddress = $userProfile->connectedStake();
 
@@ -115,6 +118,25 @@ class CoreAction implements HookInterface
 
         $this->checkWalletAssets($stakeAddress, $userProfile, $blockfrost);
         $this->checkDelegationStatus($stakeAddress, $queryNetwork, $userProfile, $blockfrost);
+    }
+
+    public function checkManagedRoles(Profile $userProfile): void
+    {
+        if (
+            ! $userProfile->connectedNetwork() ||
+            ! $userProfile->connectedWallet() ||
+            ! $userProfile->connectedStake()
+        ) {
+            return;
+        }
+
+        foreach ($this->application->option('managed_roles') as $role) {
+            if (!$userProfile->hasRole($role)) {
+                continue;
+            }
+
+            $userProfile->removeRole($role);
+        }
     }
 
     protected function getAssetAccess(): array
