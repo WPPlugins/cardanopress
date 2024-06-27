@@ -157,7 +157,6 @@ class Installer extends AbstractInstaller
                 <?php endforeach; ?>
             </ol>
 
-            <?php if (1 < $count) : ?>
             <p>
                 <button id="cardanopress_compatibility_check">
                     <?php echo _n('Re-check issue', 'Re-check issues', $count, 'cardanopress'); ?>
@@ -185,7 +184,6 @@ class Installer extends AbstractInstaller
                     })
                 })
             </script>
-            <?php endif; ?>
         </div>
         <?php
     }
@@ -232,7 +230,7 @@ class Installer extends AbstractInstaller
         $expire = time() + DAY_IN_SECONDS;
         $secure = is_ssl();
 
-        setcookie($name, true, $expire, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, $secure, true);
+        setcookie($name, 'dismissed', $expire, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, $secure, true);
 
         $this->application->userProfile()->dismissNotice(str_replace('cardanopress_notice_', '', $name));
 
