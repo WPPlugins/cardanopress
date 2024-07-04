@@ -5,15 +5,14 @@ import {
     getConnectedExtension,
     isNotified,
     setConnectedExtension,
-    setNotified,
-    toPropertyName,
+    setNotified
 } from './api/config'
 import { delegation as delegationTx } from './api/delegation'
 import { multisend as multisendTx } from './api/multisend'
 import { payment as paymentTx } from './api/payment'
 import { addNotice, getConnectedWallet, removeNotice } from './api/util'
 
-import Extensions from '@pbwebdev/cardano-wallet-browser-extensions-interface'
+import Extensions, { fromVespr } from '@pbwebdev/cardano-wallet-browser-extensions-interface'
 import { NETWORK, supportedWallets } from '@pbwebdev/cardano-wallet-browser-extensions-interface/config'
 import { CSL as csl } from '@pbwebdev/cardano-wallet-browser-extensions-interface/csl'
 
@@ -33,10 +32,11 @@ window.addEventListener('alpine:init', () => {
         openDropdown: false,
         connectedExtension: '',
         selectedHandle: '',
+        availableWallets: [],
         supportedWallets,
 
         has(wallet) {
-            return this[toPropertyName(wallet, 'has')]
+            return this.availableWallets.includes(wallet)
         },
 
         isDisabled(wallet = null) {
@@ -47,13 +47,19 @@ window.addEventListener('alpine:init', () => {
             return this.isAvailable && this.has(type)
         },
 
+        fromVespr(wallet) {
+            return this.has(wallet) && fromVespr(wallet)
+        },
+
         getWalletHandle($default) {
             return this.selectedHandle || $default
         },
 
         refreshWallets() {
             supportedWallets.forEach((wallet) => {
-                this[toPropertyName(wallet, 'has')] = Extensions.hasWallet(wallet)
+                if (Extensions.hasWallet(wallet)) {
+                    this.availableWallets.push(wallet)
+                }
             })
         },
 
@@ -63,6 +69,8 @@ window.addEventListener('alpine:init', () => {
             this.$watch('showModal', () => {
                 this.refreshWallets()
             })
+
+            this.supportedWallets = supportedWallets.filter((wallet) => this.$root.dataset.wallets.includes(wallet))
 
             if (cardanoPress.logged) {
                 this.connectedExtension = getConnectedExtension()
