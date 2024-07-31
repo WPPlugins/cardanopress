@@ -25,9 +25,9 @@ class Compatibility
     {
         $this->issues = $this->getIssues(true);
         $this->messages = [
-            'server' => __('WebAssembly MIME type is not supported by the server.', 'cardanopress'),
             'theme' => __('Incomplete template injections in front-end.', 'cardanopress'),
             'classic' => __('Activated theme does not support the `wp_body_open` hook.', 'cardanopress'),
+            'html5' => __('Activated theme does not support HTML5 markup. `script` value required.', 'cardanopress'),
         ];
 
         $this->setLogger($logger);
@@ -55,21 +55,11 @@ class Compatibility
         return ! is_wp_error(wp_remote_get($url, $args));
     }
 
-    protected function server(): bool
+    public function html5(): bool
     {
-        $url = plugin_dir_url(Application::getInstance()->getPluginFile());
-        $args = [
-            'timeout' => apply_filters('http_request_timeout', MINUTE_IN_SECONDS, $url),
-            'sslverify' => apply_filters('https_local_ssl_verify', false),
-        ];
+        $support = get_theme_support('html5');
 
-        $response = wp_remote_head($url . 'src/test.wasm', $args);
-
-        if (is_wp_error($response)) {
-            return $this->server();
-        }
-
-        return ('application/wasm' === wp_remote_retrieve_header($response, 'content-type'));
+        return !empty($support) && in_array('script', $support[0], true);
     }
 
     public function message(string $type): string
@@ -124,10 +114,6 @@ class Compatibility
     {
         $this->setStatus('checking');
 
-        if (! $this->server()) {
-            $this->addIssue('server');
-        }
-
         if (! $this->theme()) {
             $this->setStatus('activated');
 
@@ -136,15 +122,9 @@ class Compatibility
 
         foreach ($this->getIssues(true) as $issue) {
             $this->addIssue($issue);
-        }
-
-        $issues = $this->getIssues();
-
-        foreach ($issues as $issue) {
             $this->log($this->message($issue), 'warning');
         }
 
-        $this->saveIssues();
-        $this->setStatus(empty($issues) ? 'normal' : 'issue');
+        $this->setStatus(empty($this->getIssues()) ? 'normal' : 'issue');
     }
 }
