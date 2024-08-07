@@ -25,6 +25,7 @@ class Compatibility
     {
         $this->issues = $this->getIssues(true);
         $this->messages = [
+            'missed' => __('Unable to complete the compatibility check run.', 'cardanopress'),
             'theme' => __('Incomplete template injections in front-end.', 'cardanopress'),
             'classic' => __('Activated theme does not support the `wp_body_open` hook.', 'cardanopress'),
             'html5' => __('Activated theme does not support HTML5 markup. `script` value required.', 'cardanopress'),
@@ -46,7 +47,7 @@ class Compatibility
 
     protected function theme(): bool
     {
-        $url = home_url();
+        $url = add_query_arg(['cardanopress' => time()], home_url());
         $args = [
             'timeout' => apply_filters('http_request_timeout', MINUTE_IN_SECONDS, $url),
             'sslverify' => apply_filters('https_local_ssl_verify', false),
@@ -107,6 +108,8 @@ class Compatibility
             $this->issues = [];
         }
 
+        $this->setStatus(empty($issues) ? 'normal' : 'issue');
+
         return update_option(static::DATA_PREFIX . 'issues', $issues, false);
     }
 
@@ -124,7 +127,5 @@ class Compatibility
             $this->addIssue($issue);
             $this->log($this->message($issue), 'warning');
         }
-
-        $this->setStatus(empty($this->getIssues()) ? 'normal' : 'issue');
     }
 }
