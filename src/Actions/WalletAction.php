@@ -7,6 +7,7 @@
 
 namespace PBWebDev\CardanoPress\Actions;
 
+use CardanoPress\Dependencies\CardanoPHP\Verifier;
 use CardanoPress\Interfaces\HookInterface;
 use PBWebDev\CardanoPress\Application;
 use PBWebDev\CardanoPress\Blockfrost;
@@ -39,6 +40,14 @@ class WalletAction implements HookInterface
         add_action('wp_ajax_cardanopress_payment_address', [$this, 'getPaymentAddress']);
     }
 
+    private function verifyDataSignature(array $data, string $walletAddress): bool
+    {
+        list($signature, $key) = $data;
+        $message = CoreAction::getAjaxMessage('dataMessage');
+
+        return Verifier::verify($signature, $key, $message, $walletAddress);
+    }
+
     public function initializeUserAccount(): void
     {
         $this->maybeInvalid(['query_network', 'wallet_address', 'stake_address']);
@@ -46,6 +55,11 @@ class WalletAction implements HookInterface
         $queryNetwork = $this->sanitization->sanitizePost('query_network');
         $walletAddress = $this->sanitization->sanitizePost('wallet_address');
         $stakeAddress = $this->sanitization->sanitizePost('stake_address');
+        $dataSignature = $this->sanitization->sanitizePost('data_signature');
+
+        if (! $this->verifyDataSignature(explode('|', $dataSignature), $walletAddress)) {
+            wp_send_json_error(CoreAction::getAjaxMessage('incorrectSignature'));
+        }
 
         $username = md5($stakeAddress);
         $userId = username_exists($username);
