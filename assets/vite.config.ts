@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import offloadWasm from 'vite-plugin-offload-wasm'
 import themeplate from 'vite-plugin-themeplate'
@@ -26,12 +27,13 @@ export default defineConfig({
         },
     },
     plugins: [
+        tailwindcss(),
         themeplate(),
         wasm(),
         topLevelAwait(),
         offloadWasm({
             'cardano_serialization_lib_bg.wasm':
-                '//unpkg.com/@emurgo/cardano-serialization-lib-browser@9.1.4/cardano_serialization_lib_bg.wasm',
+                '//unpkg.com/@emurgo/cardano-serialization-lib-browser@14.1.1/cardano_serialization_lib_bg.wasm',
         }),
     ],
 })

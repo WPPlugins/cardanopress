@@ -1,95 +1,85 @@
 {
-  "_actions-AvagY9U-.js": {
-    "file": "actions-AvagY9U-.js",
+  "_actions-CWQISwy3.js": {
+    "file": "actions-CWQISwy3.js",
     "name": "actions",
     "imports": [
-      "_util-BRbWzvM7.js"
+      "_util-DkhQt4IU.js"
     ]
   },
-  "_index-BTZikr4I.js": {
-    "file": "index-BTZikr4I.js",
+  "_index-CVsC6eDr.js": {
+    "file": "index-CVsC6eDr.js",
     "name": "index",
     "isDynamicEntry": true
   },
-  "_util-BRbWzvM7.js": {
-    "file": "util-BRbWzvM7.js",
+  "_util-DkhQt4IU.js": {
+    "file": "util-DkhQt4IU.js",
     "name": "util",
     "dynamicImports": [
-      "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@9.1.4/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js",
-      "_index-BTZikr4I.js",
-      "node_modules/.pnpm/@pbwebdev+cardano-wallet-browser-extensions-interface@1.4.0/node_modules/@pbwebdev/cardano-wallet-browser-extensions-interface/dist/lib/coinSelection.js"
+      "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@14.1.1/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js",
+      "_index-CVsC6eDr.js"
     ]
   },
-  "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@9.1.4/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js": {
-    "file": "cardano_serialization_lib-Cz45fKuP.js",
+  "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@14.1.1/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js": {
+    "file": "cardano_serialization_lib-pHqu9iRB.js",
     "name": "cardano_serialization_lib",
-    "src": "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@9.1.4/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js",
+    "src": "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@14.1.1/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js",
     "isDynamicEntry": true,
     "assets": [
-      "cardano_serialization_lib_bg-BIH9BbI5.wasm"
-    ]
-  },
-  "node_modules/.pnpm/@pbwebdev+cardano-wallet-browser-extensions-interface@1.4.0/node_modules/@pbwebdev/cardano-wallet-browser-extensions-interface/dist/lib/coinSelection.js": {
-    "file": "coinSelection-ZTPJQMGb.js",
-    "name": "coinSelection",
-    "src": "node_modules/.pnpm/@pbwebdev+cardano-wallet-browser-extensions-interface@1.4.0/node_modules/@pbwebdev/cardano-wallet-browser-extensions-interface/dist/lib/coinSelection.js",
-    "isDynamicEntry": true,
-    "imports": [
-      "node_modules/.pnpm/@emurgo+cardano-serialization-lib-browser@9.1.4/node_modules/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.js"
+      "cardano_serialization_lib_bg-C7H9sjZR.wasm"
     ]
   },
   "src/delegation.js": {
-    "file": "delegation-Ct0ysDTp.js",
+    "file": "delegation-CthXXRxD.js",
     "name": "delegation",
     "src": "src/delegation.js",
     "isEntry": true,
     "imports": [
-      "_actions-AvagY9U-.js",
-      "_util-BRbWzvM7.js"
+      "_actions-CWQISwy3.js",
+      "_util-DkhQt4IU.js"
     ]
   },
   "src/main.css": {
-    "file": "style-_uNIIG_u.css",
+    "file": "style-CUvXQSWc.css",
     "src": "src/main.css",
     "isEntry": true
   },
   "src/main.js": {
-    "file": "script-DcT8T8DQ.js",
+    "file": "script-Byl3IyrL.js",
     "name": "script",
     "src": "src/main.js",
     "isEntry": true,
     "imports": [
-      "_actions-AvagY9U-.js",
-      "_util-BRbWzvM7.js"
+      "_actions-CWQISwy3.js",
+      "_util-DkhQt4IU.js"
     ]
   },
   "src/notification.js": {
-    "file": "notification-CW9iilvo.js",
+    "file": "notification-B91eOIkV.js",
     "name": "notification",
     "src": "src/notification.js",
     "isEntry": true,
     "imports": [
-      "_util-BRbWzvM7.js"
+      "_util-DkhQt4IU.js"
     ]
   },
   "src/payment.js": {
-    "file": "payment-DwigUgf9.js",
+    "file": "payment-C0wV1YOO.js",
     "name": "payment",
     "src": "src/payment.js",
     "isEntry": true,
     "imports": [
-      "_util-BRbWzvM7.js",
-      "_actions-AvagY9U-.js"
+      "_util-DkhQt4IU.js",
+      "_actions-CWQISwy3.js"
     ]
   },
   "src/split.js": {
-    "file": "split-Com6l462.js",
+    "file": "split-rJeaJeKO.js",
     "name": "split",
     "src": "src/split.js",
     "isEntry": true,
     "imports": [
-      "_actions-AvagY9U-.js",
-      "_util-BRbWzvM7.js"
+      "_actions-CWQISwy3.js",
+      "_util-DkhQt4IU.js"
     ]
   }
 }
