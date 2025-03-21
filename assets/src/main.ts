@@ -13,18 +13,18 @@ import { payment as paymentTx } from './api/payment'
 import { addNotice, getConnectedWallet, removeNotice } from './api/util'
 
 import Extensions, { fromVespr } from '@pbwebdev/cardano-wallet-browser-extensions-interface'
-import { NETWORK, supportedWallets } from '@pbwebdev/cardano-wallet-browser-extensions-interface/config'
+import { Buffer as buffer } from '@pbwebdev/cardano-wallet-browser-extensions-interface/buffer'
+import { supportedWallets } from '@pbwebdev/cardano-wallet-browser-extensions-interface/config'
 import { CSL as csl } from '@pbwebdev/cardano-wallet-browser-extensions-interface/csl'
+import type Extension from '@pbwebdev/cardano-wallet-browser-extensions-interface/extension'
 
 import * as utils from '@pbwebdev/cardano-wallet-browser-extensions-interface/utils'
 import * as wallet from '@pbwebdev/cardano-wallet-browser-extensions-interface/wallet'
 import * as actions from './api/actions'
 import * as util from './api/util'
 
-const { hexToBech32 } = utils
-
 window.addEventListener('alpine:init', () => {
-    Alpine.data('cardanoPress', () => ({
+    window.Alpine.data('cardanoPress', () => ({
         isAvailable: undefined !== window.cardano && undefined !== window.cardanoPress,
         isConnected: false,
         isProcessing: false,
@@ -32,10 +32,10 @@ window.addEventListener('alpine:init', () => {
         openDropdown: false,
         connectedExtension: '',
         selectedHandle: '',
-        availableWallets: [],
-        supportedWallets,
+        availableWallets: [] as string[],
+        supportedWallets: [] as string[],
 
-        has(wallet) {
+        has(wallet: string): boolean {
             return this.availableWallets.includes(wallet)
         },
 
@@ -43,15 +43,15 @@ window.addEventListener('alpine:init', () => {
             return !!(!this.isAvailable || this.isProcessing || (null !== wallet && !this.has(wallet)))
         },
 
-        walletAvailable(type) {
+        walletAvailable(type: string): boolean {
             return this.isAvailable && this.has(type)
         },
 
-        fromVespr(wallet) {
+        fromVespr(wallet: string): boolean {
             return this.has(wallet) && fromVespr(wallet)
         },
 
-        getWalletHandle($default) {
+        getWalletHandle($default: string): string {
             return this.selectedHandle || $default
         },
 
@@ -66,31 +66,24 @@ window.addEventListener('alpine:init', () => {
                 this.refreshWallets()
             })
 
-            this.supportedWallets = supportedWallets.filter((wallet) => this.$root.dataset.wallets.includes(wallet))
+            this.supportedWallets = supportedWallets.filter((wallet) => this.$root.dataset.wallets?.includes(wallet))
 
             if (cardanoPress.logged) {
                 this.connectedExtension = getConnectedExtension()
-                this.selectedHandle = this.$root.dataset.handle
+                this.selectedHandle = this.$root.dataset.handle || ''
                 this.isConnected = !!this.connectedExtension
 
                 if (this.isConnected && !isNotified()) {
                     addNotice({ type: 'success', text: cardanoPressMessages.connected })
-                    setNotified(true)
+                    setNotified('true')
                 }
             } else {
-                isNotified() && setNotified(false)
+                isNotified() && setNotified('false')
                 getConnectedExtension() && setConnectedExtension('')
-            }
-
-            if (this.isAvailable && 'Nami' === this.connectedExtension) {
-                const wallet = await getConnectedWallet()
-
-                wallet.cardano.experimental.on('networkChange', (networkId) => this.handleLogout(networkId, 0))
-                wallet.cardano.experimental.on('accountChange', (addresses) => this.handleLogout(-1, addresses))
             }
         },
 
-        clipboardValue(target) {
+        clipboardValue(target: string) {
             removeNotice('clipboardValue')
             window.navigator.clipboard.writeText(target).then(() => {
                 addNotice({
@@ -101,7 +94,7 @@ window.addEventListener('alpine:init', () => {
             })
         },
 
-        async walletConnect(type) {
+        async walletConnect(type: string) {
             if (this.isConnected) {
                 await this.handleReconnect(type)
             } else {
@@ -109,7 +102,7 @@ window.addEventListener('alpine:init', () => {
             }
         },
 
-        async handleConnect(type) {
+        async handleConnect(type: string) {
             this.isProcessing = true
 
             try {
@@ -123,13 +116,13 @@ window.addEventListener('alpine:init', () => {
 
                 await this.handleLogin(wallet)
             } catch (error) {
-                addNotice({ type: 'error', text: error })
+                addNotice({ type: 'error', text: error as string })
             }
 
             this.isProcessing = false
         },
 
-        async handleLogin(wallet) {
+        async handleLogin(wallet: Extension) {
             const response = await logMeIn(wallet)
 
             removeNotice('loginConnect')
@@ -144,33 +137,33 @@ window.addEventListener('alpine:init', () => {
                     }, 500)
                 }
 
-                setNotified(true)
+                setNotified('true')
 
                 this.showModal = false
                 this.isConnected = true
-                cardanoPress.logged = true
+                cardanoPress.logged = 'true'
                 this.connectedExtension = wallet.type
             } else {
                 addNotice({ type: 'error', text: response.data })
             }
         },
 
-        async handleLogout(id, addresses) {
+        async handleLogout() {
             if (!this.isConnected) {
                 return
             }
 
             try {
                 const Wallet = await getConnectedWallet()
-                const network = 0 <= id ? NETWORK[id] : await Wallet.getNetwork()
-                const address = 0 !== addresses ? hexToBech32(addresses[0]) : await Wallet.getChangeAddress()
+                const network = await Wallet.getNetwork()
+                const address = await Wallet.getChangeAddress()
                 const response = await logMeOut(network, address)
 
                 if (response.success) {
                     addNotice({ type: 'success', text: response.data.message })
 
                     if (response.data.reload) {
-                        setNotified(false)
+                        setNotified('false')
                         setConnectedExtension('')
 
                         return setTimeout(() => {
@@ -178,14 +171,14 @@ window.addEventListener('alpine:init', () => {
                         }, 500)
                     }
                 } else {
-                    addNotice({ type: 'error', text: response.data.message })
+                    addNotice({ type: 'error', text: response.data })
                 }
             } catch (error) {
-                addNotice({ type: 'error', text: error })
+                addNotice({ type: 'error', text: error as string })
             }
         },
 
-        async handleReconnect(type) {
+        async handleReconnect(type: string) {
             this.isProcessing = true
 
             try {
@@ -212,7 +205,7 @@ window.addEventListener('alpine:init', () => {
                     addNotice({ type: 'error', text: response.data })
                 }
             } catch (error) {
-                addNotice({ type: 'error', text: error })
+                addNotice({ type: 'error', text: error as string })
             }
 
             this.isProcessing = false
@@ -272,6 +265,7 @@ window.cardanoPress = {
         Extensions,
         supports: supportedWallets,
     },
+    buffer,
     csl,
     wallet: {
         delegationTx,
