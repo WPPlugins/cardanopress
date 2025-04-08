@@ -237,6 +237,8 @@ class Admin extends AbstractAdmin
                     return [
                         'type' => 'page',
                         'title' => ucfirst($page),
+                        'none' => !in_array($page, ['dashboard', 'collection'], true),
+                        'required' => in_array($page, ['dashboard', 'collection'], true),
                     ];
                 }, self::PAGES),
             ),
@@ -354,6 +356,20 @@ class Admin extends AbstractAdmin
             'parent_slug' => 'cardanopress',
             'dismissable' => true,
             'is_automatic' => true,
+            'strings' => [
+                'notice_can_install_required'     => _n_noop(
+                    /* translators: 1: plugin name(s). */
+                    'CardanoPress requires the following plugin: %1$s.',
+                    'CardanoPress requires the following plugins: %1$s.',
+                    'cardanopress'
+                ),
+                'notice_can_install_recommended'  => _n_noop(
+                    /* translators: 1: plugin name(s). */
+                    'CardanoPress recommends the following plugin: %1$s.',
+                    'CardanoPress recommends the following plugins: %1$s.',
+                    'cardanopress'
+                ),
+            ]
         ];
 
         tgmpa($plugins, $config);
