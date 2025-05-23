@@ -8,6 +8,7 @@
 namespace PBWebDev\CardanoPress;
 
 use CardanoPress\Foundation\AbstractApplication;
+use CardanoPress\Interfaces\TemplatesInterface;
 use CardanoPress\Traits\Configurable;
 use CardanoPress\Traits\Enqueueable;
 use CardanoPress\Traits\Instantiable;
@@ -60,6 +61,11 @@ class Application extends AbstractApplication
         return ! empty($projectIds);
     }
 
+    public function getTemplates(): TemplatesInterface
+    {
+        return $this->templates;
+    }
+
     public function userProfile(): Profile
     {
         static $user;
@@ -71,6 +77,7 @@ class Application extends AbstractApplication
         return $user;
     }
 
+    /** @return array<string, mixed> */
     public function delegationPool(): array
     {
         static $data;
@@ -110,6 +117,7 @@ class Application extends AbstractApplication
         return $network;
     }
 
+    /** @return array<string, string> */
     public function getPages(): array
     {
         $list = [];
@@ -121,7 +129,7 @@ class Application extends AbstractApplication
                 continue;
             }
 
-            $list[get_the_title($pageId)] = get_permalink($pageId);
+            $list[get_the_title($pageId)] = (string) get_permalink($pageId);
         }
 
         $list['Disconnect'] = wp_logout_url((string) get_permalink());
@@ -146,6 +154,7 @@ class Application extends AbstractApplication
         return $account['pool_id'] === $delegation['pool_id'];
     }
 
+    /** @return string[] */
     public function getWallets(): array
     {
         return apply_filters('cardanopress_supported_wallets', [
@@ -156,6 +165,7 @@ class Application extends AbstractApplication
             'NuFi',
             'Lace',
             'Begin',
+            'VESPR',
         ]);
     }
 

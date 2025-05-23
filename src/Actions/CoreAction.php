@@ -41,6 +41,7 @@ class CoreAction implements HookInterface
         );
     }
 
+    /** @return array<string, string> */
     protected static function customizableMessages(string $type): array
     {
         $data = [
@@ -156,6 +157,7 @@ class CoreAction implements HookInterface
         }
     }
 
+    /** @return array<int, array<string, string>> */
     protected function getAssetAccess(): array
     {
         $assetAccess = $this->application->option('asset_access');
@@ -187,10 +189,14 @@ class CoreAction implements HookInterface
 
                 $data = $blockfrost->specificAsset($asset['unit']);
 
+                if (empty($data)) {
+                    continue;
+                }
+
                 do_action('cardanopress_associated_asset', $stakeAddress, $data, $asset);
 
                 $collection = new Collection($data);
-                $assets[] = $collection->filteredAsset($asset['quantity']);
+                $assets[] = $collection->filteredAsset((int) $asset['quantity']);
                 $handles[] = $collection->grabHandle();
                 $index = array_search($data['policy_id'], $assetAccessPolicyIds, true);
 
@@ -237,7 +243,7 @@ class CoreAction implements HookInterface
                 $wanted = array_filter($response, function ($history) use ($poolIds, $queryNetwork) {
                     return (
                         $history['pool_id'] === $poolIds[$queryNetwork] &&
-                        NumberHelper::lovelaceToAda($history['amount']) >= $this->application->option('amount')
+                        NumberHelper::lovelaceToAda((int) $history['amount']) >= $this->application->option('amount')
                     );
                 });
             }

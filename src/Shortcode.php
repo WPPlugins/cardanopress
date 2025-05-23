@@ -10,9 +10,12 @@ namespace PBWebDev\CardanoPress;
 use CardanoPress\Foundation\AbstractShortcode;
 use CardanoPress\Helpers\NumberHelper;
 use CardanoPress\Helpers\WalletHelper;
+use CardanoPress\Traits\HasTemplateShortcodes;
 
 class Shortcode extends AbstractShortcode
 {
+    use HasTemplateShortcodes;
+
     protected Application $application;
     protected Component $component;
 
@@ -20,6 +23,8 @@ class Shortcode extends AbstractShortcode
     {
         $this->application = Application::getInstance();
         $this->component = new Component(false);
+
+        $this->setTemplates($this->application->getTemplates());
     }
 
     public function setupHooks(): void
@@ -36,6 +41,7 @@ class Shortcode extends AbstractShortcode
         add_shortcode('cardanopress_component_splitform', [$this, 'doComponentSplitForm']);
     }
 
+    /** @param array<string, string> $attributes */
     public function doOption(array $attributes): string
     {
         $args = shortcode_atts([
@@ -52,61 +58,14 @@ class Shortcode extends AbstractShortcode
         return $this->printOutput($value, $args['sub']);
     }
 
-    public function doTemplate(array $attributes): string
-    {
-        $args = shortcode_atts([
-            'name' => '',
-            'variables' => '',
-            'if' => '',
-        ], $attributes);
-
-        if (empty($args['name'])) {
-            return '';
-        }
-
-        $variables = [];
-
-        if (isset($attributes['variables'])) {
-            parse_str(str_replace('&amp;', '&', $args['variables']), $variables);
-        }
-
-        $name = pathinfo($args['name'], PATHINFO_DIRNAME) . '/';
-        $name .= sanitize_file_name(pathinfo($args['name'], PATHINFO_BASENAME));
-
-        ob_start();
-        $this->application->template(ltrim($name, './'), $variables);
-
-        $html = ob_get_clean();
-
-        if (empty($args['if'])) {
-            return (string) $html;
-        }
-
-        return '<template x-if="' . esc_attr($args['if']) . '">' . $html . '</template>';
-    }
-
-    public function doTemplateIf(array $attributes, ?string $content = null): string
-    {
-        $args = shortcode_atts([
-            'condition' => '',
-        ], $attributes);
-
-        $html = apply_filters('the_content', $content);
-
-        if (empty($args['condition'])) {
-            return $html;
-        }
-
-        return '<template x-if="' . esc_attr($args['condition']) . '">' . $html . '</template>';
-    }
-
+    /** @param array<string, string> $attributes */
     public function doComponentCardanoPress(array $attributes, ?string $content = null): string
     {
         ob_start();
         Manifest::injectDataProvider();
 
         $html = ob_get_clean();
-        $html .= apply_filters('the_content', $content);
+        $html .= (string) $content;
 
         ob_start();
         Manifest::closeDataProviderTag();
@@ -116,15 +75,17 @@ class Shortcode extends AbstractShortcode
         return $html;
     }
 
+    /** @param array<string, string> $attributes */
     public function doComponentPoolDelegation(array $attributes, ?string $content = null): string
     {
         $html = '<div ' . $this->component->poolDelegation() . '>';
-        $html .= apply_filters('the_content', $content);
+        $html .= (string) $content;
         $html .= '</div>';
 
         return trim($html);
     }
 
+    /** @param array<string, string> $attributes */
     public function doComponentPaymentForm(array $attributes, ?string $content = null): string
     {
         $args = shortcode_atts([
@@ -139,21 +100,23 @@ class Shortcode extends AbstractShortcode
         }
 
         $html = '<form ' . $this->component->paymentForm($args['amount'], $args['address']) . '>';
-        $html .= apply_filters('the_content', $content);
+        $html .= (string) $content;
         $html .= '</form>';
 
         return trim($html);
     }
 
+    /** @param array<string, string> $attributes */
     public function doComponentSplitForm(array $attributes, ?string $content = null): string
     {
         $html = '<form ' . $this->component->splitForm() . '>';
-        $html .= apply_filters('the_content', $content);
+        $html .= (string) $content;
         $html .= '</form>';
 
         return trim($html);
     }
 
+    /** @param array<string, string> $attributes */
     public function doUserProfile(array $attributes): string
     {
         $args = shortcode_atts([
@@ -171,6 +134,7 @@ class Shortcode extends AbstractShortcode
         return $this->printOutput($value, $args['sub']);
     }
 
+    /** @param array<string, string> $attributes */
     public function doDelegationPool(array $attributes): string
     {
         $args = shortcode_atts([
@@ -187,6 +151,7 @@ class Shortcode extends AbstractShortcode
         return $this->printOutput($value);
     }
 
+    /** @param array<string, string> $attributes */
     public function doWalletBalance(array $attributes): string
     {
         $args = shortcode_atts([
@@ -216,6 +181,11 @@ class Shortcode extends AbstractShortcode
         if (false === $value) {
             $blockfrost = new Blockfrost($queryNetwork);
             $addressDetails = $blockfrost->getAddressDetails($args['address']);
+
+            if (empty($addressDetails['amount'])) {
+                return '';
+            }
+
             $index = array_search('lovelace', array_column($addressDetails['amount'], 'unit'), true);
 
             if (false === $index) {
