@@ -10,6 +10,7 @@ namespace PBWebDev\CardanoPress;
 use CardanoPress\Traits\Instantiable;
 use CardanoPress\Traits\Loggable;
 use CardanoPress\Dependencies\Psr\Log\LoggerInterface;
+use CardanoPress\Helpers\HttpHelper;
 
 class Compatibility
 {
@@ -40,7 +41,7 @@ class Compatibility
             'theme' => __('Incomplete template injections in front-end.', 'cardanopress'),
             'classic' => __('Activated theme does not support the `wp_body_open` hook.', 'cardanopress'),
             'html5' => __('Activated theme does not support HTML5 markup. `script` value required.', 'cardanopress'),
-            'sodium' => __('Sodium extension is not loaded. Required in datasignature verification.', 'cardanopress'),
+            'sodium' => __('Sodium functions are unavailable. Required in datasignature verification.', 'cardanopress'),
         ];
     }
 
@@ -56,16 +57,14 @@ class Compatibility
 
     protected function theme(): bool
     {
-        if (wp_is_block_theme()) {
+        if (apply_filters('cardanopress_is_block_theme', wp_is_block_theme())) {
             return true;
         }
 
         $url = add_query_arg(['cardanopress' => time()], home_url());
-        $args = [
-            'timeout' => apply_filters('http_request_timeout', MINUTE_IN_SECONDS, $url),
-            'sslverify' => apply_filters('https_local_ssl_verify', false),
-            'cookies' => $_COOKIE,
-        ];
+        // Loopback request to our own home URL only needs to succeed; do not
+        // replay the visitor's cookie jar (auth/session cookies) outbound.
+        $args = HttpHelper::getRequestArgs($url);
 
         return ! is_wp_error(wp_remote_get($url, $args));
     }
@@ -140,7 +139,7 @@ class Compatibility
             return;
         }
 
-        if (! extension_loaded('sodium')) {
+        if (! function_exists('sodium_crypto_box')) {
             $this->addIssue('sodium');
             $this->saveIssues();
         }

@@ -8,11 +8,14 @@
 namespace PBWebDev\CardanoPress\Actions;
 
 use CardanoPress\Interfaces\HookInterface;
+use CardanoPress\Helpers\HttpHelper;
 use PBWebDev\CardanoPress\Admin;
 use PBWebDev\CardanoPress\Blockfrost;
 
 class AdminAction implements HookInterface
 {
+    public const METADATA_RECURSION_LIMIT = 2;
+
     public function setupHooks(): void
     {
         add_filter('pre_update_option_' . Admin::OPTION_KEY, [$this, 'savePoolDetails'], 10, 2);
@@ -109,17 +112,31 @@ class AdminAction implements HookInterface
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    protected function checkPoolJson(array $data, string $key): array
+    protected function checkPoolJson(array $data, string $key, int $depth = 0): array
     {
-        if (empty($data)) {
+        if (
+            empty($data) ||
+            ! isset($data[$key]) ||
+            ! is_string($data[$key])
+        ) {
             return [];
         }
 
-        $url = $data[$key];
-        $args = [
-            'timeout' => apply_filters('http_request_timeout', MINUTE_IN_SECONDS, $url),
-            'sslverify' => apply_filters('https_local_ssl_verify', false),
-        ];
+        // Pool metadata URLs are attacker-influenced (on-chain). Bound the
+        // recursive `extended` follow to avoid loops/abuse.
+        if ($depth >= self::METADATA_RECURSION_LIMIT) {
+            return $data;
+        }
+
+        $url = trim($data[$key]);
+
+        // Guard against SSRF: reject non-string, non-http(s), and internal/
+        // loopback/link-local hosts before issuing the server-side request.
+        if (! $this->isMetadataUrlAllowed($url)) {
+            return [];
+        }
+
+        $args = HttpHelper::getRequestArgs($url);
 
         $response = wp_remote_retrieve_body(wp_remote_get($url, $args));
 
@@ -133,6 +150,35 @@ class AdminAction implements HookInterface
             return [];
         }
 
-        return isset($data['extended']) ? $this->checkPoolJson($data, 'extended') : $data;
+        if (isset($data['extended'])) {
+            return $this->checkPoolJson($data, 'extended', $depth + 1);
+        }
+
+        return $data;
+    }
+
+    protected function isMetadataUrlAllowed(string $url): bool
+    {
+        if ('' === $url || ! wp_http_validate_url($url)) {
+            return false;
+        }
+
+        $parts = wp_parse_url($url);
+
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        if ('https' !== strtolower((string) ($parts['scheme'] ?? ''))) {
+            return false;
+        }
+
+        $host = $parts['host'] ?? '';
+
+        if (! is_string($host) || '' === $host) {
+            return false;
+        }
+
+        return true;
     }
 }
