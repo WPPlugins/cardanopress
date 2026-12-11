@@ -15,6 +15,10 @@ use PBWebDev\CardanoPress\Blockfrost;
 class AdminAction implements HookInterface
 {
     public const METADATA_RECURSION_LIMIT = 2;
+    public const POOL_RETRY_KEY = 'cardanopress_pool_retry';
+
+    /** @var array<string, array<string, mixed>>|null Pool data the page-load check is saving, only while it saves. */
+    private ?array $checkedPoolData = null;
 
     public function setupHooks(): void
     {
@@ -30,6 +34,13 @@ class AdminAction implements HookInterface
      */
     public function savePoolDetails($newValue, $oldValue)
     {
+        // The page-load check's own save: keep the pool data it just looked up.
+        if (null !== $this->checkedPoolData) {
+            $newValue['delegation_pool_data'] = $this->checkedPoolData;
+
+            return $newValue;
+        }
+
         if (
             ! empty($newValue['delegation_pool_data']) && ! empty($oldValue['delegation_pool_data']) && (
                 $newValue['delegation_pool_id'] === $oldValue['delegation_pool_id'] ||
@@ -45,6 +56,23 @@ class AdminAction implements HookInterface
             return $newValue;
         }
 
+        // A form post never carries the pool data: keep it while the pool IDs and API Keys are unchanged.
+        if (
+            ! empty($newValue['delegation_pool_data']) &&
+            $newValue['delegation_pool_id'] === ($oldValue['delegation_pool_id'] ?? null) &&
+            ($newValue['blockfrost_project_id'] ?? null) === ($oldValue['blockfrost_project_id'] ?? null)
+        ) {
+            return $newValue;
+        }
+
+        // The keys loaded at init are the ones this save replaces.
+        if (is_array($newValue['blockfrost_project_id'] ?? null)) {
+            Blockfrost::useProjectIds(
+                (string) ($newValue['blockfrost_project_id']['mainnet'] ?? ''),
+                (string) ($newValue['blockfrost_project_id']['testnet'] ?? '')
+            );
+        }
+
         $newValue['delegation_pool_data'] = $this->getPoolDetails($newValue['delegation_pool_id']);
 
         return $newValue;
@@ -54,20 +82,31 @@ class AdminAction implements HookInterface
     {
         $optionsValue = get_option(Admin::OPTION_KEY, []);
         $poolData = $optionsValue['delegation_pool_data'] ?? [];
-        $poolIds = $optionsValue['delegation_pool_id'] ?? [];
+        // Only pools that can be looked up and have no data; a failed lookup waits for the retry window.
+        $missing = array_filter(
+            $optionsValue['delegation_pool_id'] ?? [],
+            static function ($poolId, $network) use ($poolData): bool {
+                return '' !== $poolId && Blockfrost::isReady($network) && empty($poolData[$network]);
+            },
+            ARRAY_FILTER_USE_BOTH
+        );
 
-        if (
-            ! empty($poolData) &&
-            ! empty($poolIds) &&
-            ! empty($optionsValue['blockfrost_project_id']) &&
-            count(array_filter($poolData)) === count(array_filter($poolIds))
-        ) {
+        if (empty($missing) || get_transient(self::POOL_RETRY_KEY) === $missing) {
             return;
         }
 
-        $optionsValue['delegation_pool_data'] = $this->getPoolDetails($poolIds);
+        $found = $this->getPoolDetails($missing);
+
+        // Hold back only the pools still missing, so loads within the window do not try them again.
+        set_transient(self::POOL_RETRY_KEY, array_diff_key($missing, array_filter($found)), HOUR_IN_SECONDS);
+
+        $optionsValue['delegation_pool_data'] = array_merge($poolData, $found);
+
+        $this->checkedPoolData = $optionsValue['delegation_pool_data'];
 
         update_option(Admin::OPTION_KEY, $optionsValue);
+
+        $this->checkedPoolData = null;
     }
 
     /**
